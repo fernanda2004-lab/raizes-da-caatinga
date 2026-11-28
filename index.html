@@ -1115,7 +1115,40 @@ header nav,
 
 <section id="comunidade" data-secao="comunidade" class="card" style="display:none">
   <h3 class="side-title">👥 Comunidade</h3>
-  <p class="post-content">Um espaço para conhecer outros meliponicultores e trocar experiências sobre a criação de abelhas sem ferrão.</p>
+<div id="chatLivre" style="margin-top:20px">
+
+  <h3 class="side-title">💬 Chat Livre</h3>
+
+  <p class="post-content">
+    Converse com outros meliponicultores em tempo real!
+  </p>
+
+  <div id="mensagensChat" style="
+    background:#11150d;
+    border:1px solid #292921;
+    border-radius:12px;
+    padding:15px;
+    height:350px;
+    overflow-y:auto;
+    margin-bottom:12px;
+  ">
+    <p style="color:#aaa;text-align:center">
+      As mensagens aparecerão aqui.
+    </p>
+  </div>
+
+  <div style="display:flex;gap:8px">
+    <input id="mensagemChat"
+      type="text"
+      placeholder="Escreva sua mensagem..."
+      style="flex:1;min-width:0">
+
+    <button onclick="enviarMensagemChat()">
+      Enviar
+    </button>
+  </div>
+
+</div>
 </section>
 <section id="meuPerfil" data-secao="meuPerfil" class="card" style="display:none">
 <button class="header-button"onclick="mostrarSecao(secaoAnteriorPerfil)" style="margin-bottom:15px">
@@ -1351,6 +1384,9 @@ function mostrarSecao(secao, item) {
 if (secao === 'meliponarios' && typeof iniciarMapaMeliponarios === 'function') {
   setTimeout(iniciarMapaMeliponarios, 200);
 }
+if (secao === 'comunidade' && typeof carregarChatLivre === 'function') {
+  carregarChatLivre();
+}  
 } 
 
   
