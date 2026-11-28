@@ -1143,9 +1143,9 @@ header nav,
       placeholder="Escreva sua mensagem..."
       style="flex:1;min-width:0">
 
-    <button type="button" onclick="enviarMensagemChat()">
-      Enviar
-    </button>
+    <button type="button" onclick="enviarMensagemChatLivre()">
+  Enviar
+</button>
   </div>
 
 </div>
@@ -1625,8 +1625,7 @@ async function adicionarMensagemChat(mensagem) {
   area.scrollTop = area.scrollHeight;
 }
 
-async function enviarMensagemChat() {
-  alert('A função do chat foi chamada!');
+async function enviarMensagemChatLivre() {
   const campo = document.getElementById('mensagemChat');
   const mensagem = campo.value.trim();
 
