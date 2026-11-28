@@ -1593,9 +1593,12 @@ async function carregarChatLivre() {
     .subscribe();
 }
 
+
 async function adicionarMensagemChat(mensagem) {
   const area = document.getElementById('mensagensChat');
   if (!area) return;
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
 
   const { data: perfil } = await supabaseClient
     .from('profiles')
@@ -1606,23 +1609,113 @@ async function adicionarMensagemChat(mensagem) {
   const nome = perfil?.full_name || perfil?.username || 'Meliponicultor';
 
   const bloco = document.createElement('div');
-  bloco.style.cssText = 'padding:10px;margin-bottom:8px;background:#1c2017;border-radius:10px;';
+  bloco.style.cssText = 'display:flex;gap:10px;padding:12px;margin-bottom:10px;background:#1c2017;border-radius:12px;align-items:flex-start;';
+
+  const foto = document.createElement('div');
+  foto.style.cssText = 'width:42px;height:42px;flex-shrink:0;border-radius:50%;overflow:hidden;background:#303526;display:flex;align-items:center;justify-content:center;font-size:22px;';
+
+  if (perfil?.avatar_url) {
+    const imagem = document.createElement('img');
+    imagem.src = perfil.avatar_url;
+    imagem.alt = 'Foto de ' + nome;
+    imagem.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+    imagem.onerror = () => {
+      imagem.remove();
+      foto.textContent = '🐝';
+    };
+    foto.appendChild(imagem);
+  } else {
+    foto.textContent = '🐝';
+  }
+
+  const conteudo = document.createElement('div');
+  conteudo.style.cssText = 'flex:1;min-width:0;';
 
   const autor = document.createElement('strong');
   autor.style.color = '#f5c518';
   autor.textContent = nome;
 
   const texto = document.createElement('p');
-  texto.style.margin = '5px 0';
+  texto.style.cssText = 'margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;';
   texto.textContent = mensagem.mensagem;
 
   const horario = document.createElement('small');
   horario.style.color = '#a3a696';
   horario.textContent = new Date(mensagem.created_at).toLocaleString('pt-BR');
 
-  bloco.append(autor, texto, horario);
+  conteudo.append(autor, texto, horario);
+
+  if (user && user.id === mensagem.user_id) {
+    const acoes = document.createElement('div');
+    acoes.style.cssText = 'display:flex;gap:12px;margin-top:8px;';
+
+    const editar = document.createElement('button');
+    editar.type = 'button';
+    editar.textContent = '✏️ Editar';
+    editar.style.cssText = 'background:none;color:#f5c518;padding:4px 0;';
+    editar.onclick = () => editarMensagemChatLivre(mensagem.id, mensagem.mensagem);
+
+    const apagar = document.createElement('button');
+    apagar.type = 'button';
+    apagar.textContent = '🗑️ Apagar';
+    apagar.style.cssText = 'background:none;color:#ff7777;padding:4px 0;';
+    apagar.onclick = () => apagarMensagemChatLivre(mensagem.id);
+
+    acoes.append(editar, apagar);
+    conteudo.appendChild(acoes);
+  }
+
+  bloco.append(foto, conteudo);
   area.appendChild(bloco);
   area.scrollTop = area.scrollHeight;
+}
+
+async function editarMensagemChatLivre(id, mensagemAtual) {
+  const novaMensagem = prompt('Edite sua mensagem:', mensagemAtual);
+
+  if (novaMensagem === null) return;
+
+  const mensagem = novaMensagem.trim();
+
+  if (!mensagem) {
+    alert('A mensagem não pode ficar vazia.');
+    return;
+  }
+
+  if (mensagem.length > 1000) {
+    alert('A mensagem pode ter no máximo 1000 caracteres.');
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from('chat_mensagens')
+    .update({ mensagem })
+    .eq('id', id);
+
+  if (error) {
+    console.error(error);
+    alert('Não foi possível editar a mensagem.');
+    return;
+  }
+
+  await carregarChatLivre();
+}
+
+async function apagarMensagemChatLivre(id) {
+  if (!confirm('Tem certeza que deseja apagar esta mensagem?')) return;
+
+  const { error } = await supabaseClient
+    .from('chat_mensagens')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    console.error(error);
+    alert('Não foi possível apagar a mensagem.');
+    return;
+  }
+
+  await carregarChatLivre();
 }
 
 async function enviarMensagemChatLivre() {
