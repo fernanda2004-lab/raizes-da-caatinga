@@ -2758,6 +2758,9 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     if (typeof carregarArtigos === 'function') {
       carregarArtigos();
     }
+    if (typeof carregarChatLivre === 'function') {
+  carregarChatLivre();
+}
   }, 0);
 });
 atualizarPerfil();
