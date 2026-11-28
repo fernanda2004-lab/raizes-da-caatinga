@@ -3815,14 +3815,24 @@ async function iniciarMapaMeliponarios() {
       cartao.appendChild(nome);
     });
 
-    cartao.onclick = () => {
-      mapaMeliponarios.setView(
-        [item.latitude, item.longitude],
-        11
-      );
-      marcador.openPopup();
-    };
+   cartao.onclick = () => {
+  document.getElementById('mapaMeliponarios').scrollIntoView({
+    behavior: 'smooth',
+    block: 'center'
+  });
 
+  setTimeout(() => {
+    mapaMeliponarios.invalidateSize();
+
+    mapaMeliponarios.setView(
+      [item.latitude, item.longitude],
+      11,
+      { animate: true }
+    );
+
+    marcador.openPopup();
+  }, 500);
+};
     lista.appendChild(cartao);
   });
 
