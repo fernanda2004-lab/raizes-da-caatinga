@@ -1541,6 +1541,123 @@ console.log('Supabase conectado!');
   texto.value = '';
   await carregarPosts();
 }
+  
+let canalChatLivre = null;
+
+async function carregarChatLivre() {
+  const area = document.getElementById('mensagensChat');
+
+  if (!area) return;
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
+
+  if (!user) {
+    area.textContent = 'Entre na sua conta para participar do chat.';
+    return;
+  }
+
+  const { data: mensagens, error } = await supabaseClient
+    .from('chat_mensagens')
+    .select('*')
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    console.error(error);
+    area.textContent = 'Erro ao carregar mensagens.';
+    return;
+  }
+
+  area.innerHTML = '';
+
+  for (const mensagem of mensagens || []) {
+    await adicionarMensagemChat(mensagem);
+  }
+
+  area.scrollTop = area.scrollHeight;
+
+  if (canalChatLivre) {
+    await supabaseClient.removeChannel(canalChatLivre);
+  }
+
+  canalChatLivre = supabaseClient
+    .channel('chat-livre-publico')
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'chat_mensagens'
+      },
+      payload => adicionarMensagemChat(payload.new)
+    )
+    .subscribe();
+}
+
+async function adicionarMensagemChat(mensagem) {
+  const area = document.getElementById('mensagensChat');
+  if (!area) return;
+
+  const { data: perfil } = await supabaseClient
+    .from('profiles')
+    .select('full_name, username, avatar_url')
+    .eq('id', mensagem.user_id)
+    .maybeSingle();
+
+  const nome = perfil?.full_name || perfil?.username || 'Meliponicultor';
+
+  const bloco = document.createElement('div');
+  bloco.style.cssText = 'padding:10px;margin-bottom:8px;background:#1c2017;border-radius:10px;';
+
+  const autor = document.createElement('strong');
+  autor.style.color = '#f5c518';
+  autor.textContent = nome;
+
+  const texto = document.createElement('p');
+  texto.style.margin = '5px 0';
+  texto.textContent = mensagem.mensagem;
+
+  const horario = document.createElement('small');
+  horario.style.color = '#a3a696';
+  horario.textContent = new Date(mensagem.created_at).toLocaleString('pt-BR');
+
+  bloco.append(autor, texto, horario);
+  area.appendChild(bloco);
+  area.scrollTop = area.scrollHeight;
+}
+
+async function enviarMensagemChat() {
+  const campo = document.getElementById('mensagemChat');
+  const mensagem = campo.value.trim();
+
+  if (!mensagem) return;
+  if (mensagem.length > 1000) {
+  alert('A mensagem pode ter no máximo 1000 caracteres.');
+  return;
+}
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
+
+  if (!user) {
+    abrirLogin();
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from('chat_mensagens')
+    .insert({
+      user_id: user.id,
+      mensagem: mensagem
+    });
+
+  if (error) {
+    alert('Não foi possível enviar a mensagem.');
+    console.error(error);
+    return;
+  }
+
+  campo.value = '';
+}
+
 async function carregarPosts() {
   const lista = document.getElementById('novas-publicacoes');
 
@@ -3141,6 +3258,7 @@ async function carregarMensagensChat() {
   }
 
   area.innerHTML = '';
+  
 
   if (!mensagens || mensagens.length === 0) {
     area.innerHTML = '<p style="color:#a3a696;text-align:center">Ainda não há mensagens. Envie a primeira!</p>';
